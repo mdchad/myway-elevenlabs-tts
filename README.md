@@ -1,6 +1,6 @@
-# TTS Batch Processor
+# Hadith TTS Batch Processor
 
-Batch convert MongoDB documents to audio using ElevenLabs TTS.
+Batch convert hadith documents from MongoDB to audio using ElevenLabs TTS. Supports Arabic, Malay, and English content.
 
 ## Setup
 
@@ -15,48 +15,42 @@ cp .env.example .env
 ## Usage
 
 ```bash
-# Process all unprocessed documents
+# Process all unprocessed hadiths (default: Malay language)
 bun run start
+
+# Process with specific language
+bun run src/index.ts --lang ar  # Arabic
+bun run src/index.ts --lang ms  # Malay
+bun run src/index.ts --lang en  # English
 
 # Retry only failed documents
 bun run retry
 
-# Or with flags directly
-bun run tts-processor.ts --retry
-
 # Process ALL documents (including already processed - for regeneration)
-bun run tts-processor.ts --all
+bun run src/index.ts --all
 
 # Adjust concurrency (default: 28)
-bun run tts-processor.ts --concurrency 15
+bun run src/index.ts --concurrency 15
 ```
 
 ## Filtering by Book and Chapter
 
 ```bash
-# Process a specific book
-bun run tts-processor.ts --book Genesis
+# Process a specific hadith book
+bun run src/index.ts --book sahih_bukhari
 
 # Process multiple books
-bun run tts-processor.ts --book Genesis --book Exodus
+bun run src/index.ts --book sahih_bukhari --book sahih_muslim
 
-# Process a specific chapter across all books
-bun run tts-processor.ts --chapter 5
+# Process specific chapter(s) by chapter_id
+bun run src/index.ts --chapter b41e181d-167e-4ed4-bba2-a81f0af12077
+bun run src/index.ts --chapter chapter-id-1 --chapter chapter-id-2
 
-# Process chapter range
-bun run tts-processor.ts --chapter-from 1 --chapter-to 10
+# Combine filters
+bun run src/index.ts --book sahih_bukhari --chapter chapter-id --lang ar
 
-# Process chapters from a starting point
-bun run tts-processor.ts --chapter-from 5
-
-# Process chapters up to a point
-bun run tts-processor.ts --chapter-to 20
-
-# Combine book and chapter filters
-bun run tts-processor.ts --book Genesis --chapter-from 1 --chapter-to 3
-
-# Retry failed documents for a specific book
-bun run tts-processor.ts --retry --book Exodus
+# Retry failed documents for a specific book in Arabic
+bun run src/index.ts --retry --book sahih_bukhari --lang ar
 ```
 
 ## How It Works
@@ -67,18 +61,35 @@ bun run tts-processor.ts --retry --book Exodus
 4. Progress is saved to MongoDB - stop anytime and resume later
 5. Failed documents are marked with error details for later retry
 
-## MongoDB Document Schema
+## MongoDB Hadith Document Schema
 
-The script expects documents with these fields:
+The script expects hadith documents with these fields:
 
 ```typescript
 {
   _id: ObjectId,
-  text: string,            // Your text content (required)
-  book: string,            // Book name (for filtering)
-  chapter: number,         // Chapter number (for filtering)
+  content: [                // Multilingual content (required)
+    {
+      ms: string,           // Malay text
+      ar: string,           // Arabic text
+      en: string            // English text
+    }
+  ],
+  number: number,           // Hadith number (required)
+  book_name: string,        // Book identifier like "sahih_bukhari" (required)
+  chapter_id: string,       // Chapter UUID (for filtering)
+  book_title: {             // Optional
+    ms: string,
+    ar: string,
+    en: string
+  },
+  chapter_title: {          // Optional
+    ms: string,
+    ar: string,
+    en: string
+  },
   audioGenerated?: boolean, // Added by script
-  audioPath?: string,       // Added by script
+  audioPath?: string,       // Added by script (format: {_id}_{lang}.mp3)
   error?: string,           // Added on failure
   retryCount?: number,      // Added on failure
   lastAttempt?: Date        // Added on failure
@@ -89,13 +100,12 @@ The script expects documents with these fields:
 
 | Flag | Description |
 |------|-------------|
+| `--lang LANG` | Language to process: `ms` (Malay), `ar` (Arabic), `en` (English). Default: `ms` |
 | `--retry` | Only process documents that previously failed |
 | `--all` | Process all documents, even already completed ones |
 | `--concurrency N` | Set max concurrent API requests (default: 28) |
-| `--book NAME` | Filter by book name (can be used multiple times) |
-| `--chapter N` | Filter by specific chapter |
-| `--chapter-from N` | Filter chapters >= N |
-| `--chapter-to N` | Filter chapters <= N |
+| `--book NAME` | Filter by book_name (can be used multiple times) |
+| `--chapter ID` | Filter by chapter_id (can be used multiple times) |
 
 ## Rate Limits
 
