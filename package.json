@@ -7,9 +7,9 @@
     "retry": "bun run src/index.ts --retry"
   },
   "dependencies": {
-    "elevenlabs": "^1.0.0",
-    "mongodb": "^6.0.0",
-    "p-limit": "^6.0.0"
+    "@elevenlabs/elevenlabs-js": "^2.27.0",
+    "mongodb": "^7.0.0",
+    "p-limit": "^7.2.0"
   },
   "devDependencies": {
     "@types/bun": "latest"
