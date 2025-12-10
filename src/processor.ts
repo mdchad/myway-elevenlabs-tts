@@ -1,6 +1,7 @@
 import type { Collection } from "mongodb";
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
-import { access, writeFile } from "fs/promises";
+import { access } from "fs/promises";
+import { createWriteStream } from "fs";
 import { join } from "path";
 import type { Document, Stats } from "./types";
 import { CONFIG } from "./config";
@@ -19,8 +20,9 @@ async function fileExists(path: string): Promise<boolean> {
 async function convertToAudio(
   doc: Document,
   eleven: ElevenLabsClient,
-  language: "ms" | "ar" | "en"
-): Promise<Buffer> {
+  language: "ms" | "ar" | "en",
+  outputPath: string
+): Promise<void> {
   // Extract text from content array based on language
   const text = doc.content[0]?.[language] || "";
 
@@ -33,11 +35,15 @@ async function convertToAudio(
     modelId: CONFIG.MODEL_ID,
   });
 
-  const chunks: Buffer[] = [];
-  for await (const chunk of audio) {
-    chunks.push(Buffer.from(chunk));
-  }
-  return Buffer.concat(chunks);
+  // Stream directly to file
+  const fileStream = createWriteStream(outputPath);
+  audio.pipe(fileStream);
+
+  // Wait for the stream to finish
+  return new Promise((resolve, reject) => {
+    fileStream.on("finish", resolve);
+    fileStream.on("error", reject);
+  });
 }
 
 export async function processDocument(
@@ -63,8 +69,7 @@ export async function processDocument(
 
   for (let attempt = 1; attempt <= CONFIG.MAX_RETRIES; attempt++) {
     try {
-      const audioBuffer = await convertToAudio(doc, eleven, language);
-      await writeFile(outputPath, audioBuffer);
+      await convertToAudio(doc, eleven, language, outputPath);
 
       // Success - update MongoDB
       await collection.updateOne(
