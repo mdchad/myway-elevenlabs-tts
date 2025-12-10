@@ -1,0 +1,17 @@
+{
+  "name": "tts-batch-processor",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "retry": "bun run src/index.ts --retry"
+  },
+  "dependencies": {
+    "elevenlabs": "^1.0.0",
+    "mongodb": "^6.0.0",
+    "p-limit": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}
