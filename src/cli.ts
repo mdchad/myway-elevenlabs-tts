@@ -39,5 +39,12 @@ export function parseArgs(): CliOptions {
     }
   });
 
-  return { mode, concurrency, books, chapters, language };
+  // Limit (--limit N to process only N documents)
+  const limitIndex = args.indexOf("--limit");
+  const limit =
+    limitIndex !== -1 && args[limitIndex + 1]
+      ? parseInt(args[limitIndex + 1], 10)
+      : undefined;
+
+  return { mode, concurrency, books, chapters, language, limit };
 }

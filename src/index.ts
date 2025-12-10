@@ -18,7 +18,7 @@ function printProgress(stats: Stats) {
 
 async function main() {
   const options = parseArgs();
-  const { mode, concurrency, books, chapters, language } = options;
+  const { mode, concurrency, books, chapters, language, limit } = options;
 
   // Print header
   console.log("=".repeat(60));
@@ -32,6 +32,9 @@ async function main() {
   }
   if (chapters.length > 0) {
     console.log(`Chapters: ${chapters.length} chapter(s) selected`);
+  }
+  if (limit !== undefined) {
+    console.log(`Limit: ${limit} document(s)`);
   }
   console.log(`Output directory: ${CONFIG.OUTPUT_DIR}`);
   console.log("=".repeat(60));
@@ -70,7 +73,13 @@ async function main() {
   const stats: Stats = { processed: 0, failed: 0, skipped: 0, total };
 
   // Process in batches
-  const cursor = collection.find(query).batchSize(CONFIG.BATCH_SIZE);
+  let cursor = collection.find(query).batchSize(CONFIG.BATCH_SIZE);
+
+  // Apply limit if specified
+  if (limit !== undefined) {
+    cursor = cursor.limit(limit);
+  }
+
   let batch: Document[] = [];
 
   for await (const doc of cursor) {

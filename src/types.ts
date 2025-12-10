@@ -44,4 +44,5 @@ export interface CliOptions {
   books: string[];
   chapters: string[];
   language: "ms" | "ar" | "en";
+  limit?: number;
 }
