@@ -1,6 +1,6 @@
 import { MongoClient } from "mongodb";
 import pLimit from "p-limit";
-import { ElevenLabsClient } from "elevenlabs";
+import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { mkdir } from "fs/promises";
 
 import type { Document, Stats } from "./types";
@@ -18,21 +18,20 @@ function printProgress(stats: Stats) {
 
 async function main() {
   const options = parseArgs();
-  const { mode, concurrency, books, chapterFrom, chapterTo } = options;
+  const { mode, concurrency, books, chapters, language } = options;
 
   // Print header
   console.log("=".repeat(60));
-  console.log("TTS Batch Processor");
+  console.log("Hadith TTS Batch Processor");
   console.log("=".repeat(60));
   console.log(`Mode: ${mode}`);
+  console.log(`Language: ${language}`);
   console.log(`Concurrency: ${concurrency}`);
   if (books.length > 0) {
     console.log(`Books: ${books.join(", ")}`);
   }
-  if (chapterFrom !== undefined || chapterTo !== undefined) {
-    const from = chapterFrom !== undefined ? chapterFrom : "start";
-    const to = chapterTo !== undefined ? chapterTo : "end";
-    console.log(`Chapters: ${from} → ${to}`);
+  if (chapters.length > 0) {
+    console.log(`Chapters: ${chapters.length} chapter(s) selected`);
   }
   console.log(`Output directory: ${CONFIG.OUTPUT_DIR}`);
   console.log("=".repeat(60));
@@ -81,7 +80,7 @@ async function main() {
       await Promise.all(
         batch.map((d) =>
           limit(async () => {
-            await processDocument(d, eleven, collection, stats);
+            await processDocument(d, eleven, collection, stats, language);
             if ((stats.processed + stats.failed) % 50 === 0) {
               printProgress(stats);
             }
@@ -97,7 +96,7 @@ async function main() {
     await Promise.all(
       batch.map((d) =>
         limit(async () => {
-          await processDocument(d, eleven, collection, stats);
+          await processDocument(d, eleven, collection, stats, language);
           if ((stats.processed + stats.failed) % 50 === 0) {
             printProgress(stats);
           }

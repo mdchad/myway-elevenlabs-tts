@@ -1,7 +1,7 @@
 import type { CliOptions } from "./types";
 
 export function buildQuery(options: CliOptions): object {
-  const { mode, books, chapterFrom, chapterTo } = options;
+  const { mode, books, chapters } = options;
 
   // Base query based on mode
   let baseQuery: object;
@@ -20,20 +20,18 @@ export function buildQuery(options: CliOptions): object {
   // Build filter conditions
   const conditions: object[] = [baseQuery];
 
-  // Book filter
+  // Book filter (using book_name field)
   if (books.length === 1) {
-    conditions.push({ book: books[0] });
+    conditions.push({ book_name: books[0] });
   } else if (books.length > 1) {
-    conditions.push({ book: { $in: books } });
+    conditions.push({ book_name: { $in: books } });
   }
 
-  // Chapter filter
-  if (chapterFrom !== undefined && chapterTo !== undefined) {
-    conditions.push({ chapter: { $gte: chapterFrom, $lte: chapterTo } });
-  } else if (chapterFrom !== undefined) {
-    conditions.push({ chapter: { $gte: chapterFrom } });
-  } else if (chapterTo !== undefined) {
-    conditions.push({ chapter: { $lte: chapterTo } });
+  // Chapter filter (using chapter_id field)
+  if (chapters.length === 1) {
+    conditions.push({ chapter_id: chapters[0] });
+  } else if (chapters.length > 1) {
+    conditions.push({ chapter_id: { $in: chapters } });
   }
 
   // Combine with $and if multiple conditions

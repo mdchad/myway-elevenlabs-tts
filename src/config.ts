@@ -12,8 +12,8 @@ export const CONFIG = {
 
   // MongoDB
   MONGO_URI: process.env.MONGO_URI || "mongodb://localhost:27017",
-  DB_NAME: process.env.DB_NAME || "your_db",
-  COLLECTION_NAME: process.env.COLLECTION_NAME || "documents",
+  DB_NAME: process.env.DB_NAME || "hadith_db",
+  COLLECTION_NAME: process.env.COLLECTION_NAME || "hadiths",
 
   // Output
   OUTPUT_DIR: process.env.OUTPUT_DIR || "./audio_output",

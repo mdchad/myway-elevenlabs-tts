@@ -1,5 +1,5 @@
 import type { Collection } from "mongodb";
-import type { ElevenLabsClient } from "elevenlabs";
+import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { access, writeFile } from "fs/promises";
 import { join } from "path";
 import type { Document, Stats } from "./types";
@@ -18,11 +18,19 @@ async function fileExists(path: string): Promise<boolean> {
 
 async function convertToAudio(
   doc: Document,
-  eleven: ElevenLabsClient
+  eleven: ElevenLabsClient,
+  language: "ms" | "ar" | "en"
 ): Promise<Buffer> {
+  // Extract text from content array based on language
+  const text = doc.content[0]?.[language] || "";
+
+  if (!text) {
+    throw new Error(`No ${language} content found for hadith #${doc.number}`);
+  }
+
   const audio = await eleven.textToSpeech.convert(CONFIG.VOICE_ID, {
-    text: doc.text,
-    model_id: CONFIG.MODEL_ID,
+    text: text,
+    modelId: CONFIG.MODEL_ID,
   });
 
   const chunks: Buffer[] = [];
@@ -36,16 +44,17 @@ export async function processDocument(
   doc: Document,
   eleven: ElevenLabsClient,
   collection: Collection<Document>,
-  stats: Stats
+  stats: Stats,
+  language: "ms" | "ar" | "en"
 ): Promise<void> {
-  const outputPath = join(CONFIG.OUTPUT_DIR, `${doc._id}.mp3`);
+  const outputPath = join(CONFIG.OUTPUT_DIR, `${doc._id}_${language}.mp3`);
 
   // Skip if file already exists (resume capability)
   if (await fileExists(outputPath)) {
     stats.skipped++;
     await collection.updateOne(
       { _id: doc._id },
-      { $set: { audioGenerated: true, audioPath: `${doc._id}.mp3` } }
+      { $set: { audioGenerated: true, audioPath: `${doc._id}_${language}.mp3` } }
     );
     return;
   }
@@ -54,7 +63,7 @@ export async function processDocument(
 
   for (let attempt = 1; attempt <= CONFIG.MAX_RETRIES; attempt++) {
     try {
-      const audioBuffer = await convertToAudio(doc, eleven);
+      const audioBuffer = await convertToAudio(doc, eleven, language);
       await writeFile(outputPath, audioBuffer);
 
       // Success - update MongoDB
@@ -63,7 +72,7 @@ export async function processDocument(
         {
           $set: {
             audioGenerated: true,
-            audioPath: `${doc._id}.mp3`,
+            audioPath: `${doc._id}_${language}.mp3`,
           },
           $unset: { error: "", retryCount: "" },
         }

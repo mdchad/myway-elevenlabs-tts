@@ -1,10 +1,27 @@
 import { ObjectId } from "mongodb";
 
+export interface HadithContent {
+  en?: string;
+  ms?: string;
+  ar?: string;
+}
+
 export interface Document {
   _id: ObjectId;
-  text: string;
-  book?: string;
-  chapter?: number;
+  content: HadithContent[];
+  number: number;
+  book_name: string;
+  chapter_id?: string;
+  book_title?: {
+    en?: string;
+    ms?: string;
+    ar?: string;
+  };
+  chapter_title?: {
+    en?: string;
+    ms?: string;
+    ar?: string;
+  };
   audioGenerated?: boolean;
   audioPath?: string;
   error?: string;
@@ -25,6 +42,6 @@ export interface CliOptions {
   mode: RunMode;
   concurrency: number;
   books: string[];
-  chapterFrom?: number;
-  chapterTo?: number;
+  chapters: string[];
+  language: "ms" | "ar" | "en";
 }
